@@ -1230,7 +1230,9 @@ mha_fwd(at::Tensor q,   // (b, s_q, h, d) or (total_q, h, d) if there is cu_seql
         #endif
     }
 
-    if (total_q > 0 && (total_k + params.total_knew) > 0 && num_heads_k > 0) {
+    // An allocated paged cache can still have no logical keys if its page table is empty.
+    if (total_q > 0 && (total_k + params.total_knew) > 0 && num_heads_k > 0
+        && (!paged_KV || seqlen_k > 0)) {
         auto stream = at::cuda::getCurrentCUDAStream().stream();
         run_mha_fwd(params, stream);
         if (params.num_splits > 1) {
